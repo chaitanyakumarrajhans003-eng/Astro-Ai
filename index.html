@@ -25,20 +25,26 @@
       border: 1px solid rgba(255, 255, 255, 0.15);
       box-shadow: 0 12px 35px rgba(0,0,0,0.5);
     }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    h1 { font-size: 22px; color: #ffd700; }
-    .settings-btn {
-      width: auto; padding: 6px 12px; font-size: 13px;
-      background: rgba(255,255,255,0.15); color: #fff; border-radius: 8px; border: none; cursor: pointer;
-    }
+    h1 { font-size: 22px; color: #ffd700; text-align: center; margin-bottom: 14px; }
     .api-box {
-      background: rgba(0, 0, 0, 0.45);
+      background: rgba(0, 0, 0, 0.55);
       padding: 12px;
       border-radius: 12px;
       margin-bottom: 16px;
       border: 1px solid #ffd700;
-      display: none;
     }
+    .api-row { display: flex; gap: 8px; }
+    .api-row input { margin-bottom: 0; flex: 1; font-size: 14px; }
+    .api-row button {
+      padding: 0 14px;
+      border-radius: 10px;
+      border: none;
+      background: #22c55e;
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .status-text { font-size: 12px; color: #86efac; margin-top: 6px; }
     .tabs {
       display: flex;
       gap: 6px;
@@ -91,7 +97,7 @@
     .tab-content.active { display: block; }
     .result-box {
       margin-top: 16px;
-      background: rgba(0, 0, 0, 0.45);
+      background: rgba(0, 0, 0, 0.5);
       padding: 15px;
       border-radius: 14px;
       border-left: 4px solid #ffd700;
@@ -119,15 +125,15 @@
 <body>
 
 <div class="container">
-  <div class="header">
-    <h1>✨ AI ଜ୍ୟୋତିଷ ପ୍ରୋ</h1>
-    <button class="settings-btn" onclick="toggleApiBox()">🔑 API Key</button>
-  </div>
+  <h1>✨ AI ଜ୍ୟୋତିଷ ପ୍ରୋ</h1>
 
-  <div id="apiBox" class="api-box">
-    <label>ଆପଣଙ୍କ Groq API Key ଦିଅନ୍ତୁ (gsk_...):</label>
-    <input type="password" id="apiKeyInput" placeholder="gsk_xxxxxxxxxxxxxxxx" />
-    <button class="main-btn" style="padding: 8px;" onclick="saveApiKey()">💾 Key ସେଭ୍ କରନ୍ତୁ</button>
+  <div class="api-box">
+    <label>🔑 Groq API Key (gsk_...):</label>
+    <div class="api-row">
+      <input type="text" id="apiKeyInput" placeholder="gsk_xxxxxxxxxxxxxxxx" />
+      <button onclick="saveApiKey()">Save</button>
+    </div>
+    <div id="keyStatus" class="status-text"></div>
   </div>
 
   <label>ଭାଷା ବାଛନ୍ତୁ (Language):</label>
@@ -192,25 +198,21 @@
     const savedKey = localStorage.getItem("groq_astro_key");
     if (savedKey) {
       document.getElementById("apiKeyInput").value = savedKey;
+      document.getElementById("keyStatus").innerText = "✅ API Key saved.";
     } else {
-      document.getElementById("apiBox").style.display = "block";
+      document.getElementById("keyStatus").innerText = "⚠️ Paste your Groq API Key above.";
     }
   };
 
-  function toggleApiBox() {
-    const box = document.getElementById("apiBox");
-    box.style.display = box.style.display === "none" ? "block" : "none";
-  }
-
   function saveApiKey() {
-    const key = document.getElementById("apiKeyInput").value.trim();
+    const key = document.getElementById("apiKeyInput").value.replace(/\s+/g, '');
     if (!key.startsWith("gsk_")) {
-      alert("ଦୟାକରି ସଠିକ୍ Groq API Key (gsk_...) ଦିଅନ୍ତୁ!");
+      alert("Please enter a valid Groq API Key starting with gsk_");
       return;
     }
     localStorage.setItem("groq_astro_key", key);
-    document.getElementById("apiBox").style.display = "none";
-    alert("API Key ସଫଳତାର ସହ ସେଭ୍ ହୋଇଗଲା!");
+    document.getElementById("apiKeyInput").value = key;
+    document.getElementById("keyStatus").innerText = "✅ API Key saved!";
   }
 
   function switchTab(tabId, btnElement) {
@@ -221,17 +223,23 @@
   }
 
   async function callGroq(promptText) {
-    const apiKey = localStorage.getItem("groq_astro_key");
+    const inputKey = document.getElementById("apiKeyInput").value.replace(/\s+/g, '');
+    const storedKey = (localStorage.getItem("groq_astro_key") || "").replace(/\s+/g, '');
+    const apiKey = inputKey || storedKey;
+
     if (!apiKey) {
-      document.getElementById("apiBox").style.display = "block";
-      throw new Error("ପ୍ରଥମେ ଉପରେ ଆପଣଙ୍କର Groq API Key ପକାଇ ସେଭ୍ କରନ୍ତୁ!");
+      throw new Error("Please paste your Groq API Key in the box at the top first!");
+    }
+    if (inputKey) {
+      localStorage.setItem("groq_astro_key", inputKey);
+      document.getElementById("keyStatus").innerText = "✅ API Key active.";
     }
 
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`
+        "Authorization": "Bearer " + apiKey
       },
       body: JSON.stringify({
         model: "llama-3.1-8b-instant",
@@ -244,7 +252,12 @@
         ],
         temperature: 0.7
       })
-    const)("API Key ଭୁଲ୍ ଅଛି କିମ୍ବା ନେଟୱର୍କ ସମସ୍ୟା ଅଛି।");
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error?.message || "HTTP Error: " + res.status);
+    }
     const data = await res.json();
     return data.choices[0].message.content;
   }
@@ -266,7 +279,7 @@
       shareBtn.style.display = "block";
       if (showQa) document.getElementById("qaSection").style.display = "block";
     } catch (err) {
-      resBox.innerText = "❌ " + err.message;
+      resBox.innerText = "❌ Error: " + err.message;
     } finally {
       btn.disabled = false;
       btn.innerText = defaultBtnText;
