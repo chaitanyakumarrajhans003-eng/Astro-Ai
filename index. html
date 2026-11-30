@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="or">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI ଜ୍ୟୋତିଷ ପ୍ରୋ (Astro AI Pro)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+    body {
+      background: linear-gradient(135deg, #090d16, #1e1b4b, #311042);
+      color: #ffffff;
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .container {
+      width: 100%;
+      max-width: 500px;
+      background: rgba(255, 255, 255, 0.07);
+      backdrop-filter: blur(14px);
+      border-radius: 22px;
+      padding: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 12px 35px rgba(0,0,0,0.5);
+    }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    h1 { font-size: 22px; color: #ffd700; }
+    .settings-btn {
+      width: auto; padding: 6px 12px; font-size: 13px;
+      background: rgba(255,255,255,0.15); color: #fff; border-radius: 8px; border: none; cursor: pointer;
+    }
+    .api-box {
+      background: rgba(0, 0, 0, 0.45);
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      border: 1px solid #ffd700;
+      display: none;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 18px;
+      background: rgba(0,0,0,0.3);
+      padding: 5px;
+      border-radius: 12px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px 6px;
+      font-size: 13px;
+      background: transparent;
+      color: #cbd5e1;
+      border-radius: 8px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(90deg, #f59e0b, #d97706);
+      color: #000;
+    }
+    label { display: block; font-size: 13px; margin-bottom: 5px; color: #e2e8f0; font-weight: 600; }
+    input, select, textarea {
+      width: 100%;
+      padding: 11px;
+      margin-bottom: 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(0, 0, 0, 0.4);
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: #ffd700; }
+    button.main-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(90deg, #f59e0b, #d97706);
+      color: #000;
+      font-weight: bold;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .result-box {
+      margin-top: 16px;
+      background: rgba(0, 0, 0, 0.45);
+      padding: 15px;
+      border-radius: 14px;
+      border-left: 4px solid #ffd700;
+      line-height: 1.6;
+      font-size: 14.5px;
+      white-space: pre-wrap;
+      display: none;
+    }
+    .share-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 11px;
+      background: #25D366;
+      color: #000;
+      font-weight: bold;
+      border-radius: 10px;
+      border: none;
+      font-size: 14px;
+      cursor: pointer;
+      display: none;
+    }
+    .qa-box { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.15); display: none; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>✨ AI ଜ୍ୟୋତିଷ ପ୍ରୋ</h1>
+    <button class="settings-btn" onclick="toggleApiBox()">🔑 API Key</button>
+  </div>
+
+  <div id="apiBox" class="api-box">
+    <label>ଆପଣଙ୍କ Groq API Key ଦିଅନ୍ତୁ (gsk_...):</label>
+    <input type="password" id="apiKeyInput" placeholder="gsk_xxxxxxxxxxxxxxxx" />
+    <button class="main-btn" style="padding: 8px;" onclick="saveApiKey()">💾 Key ସେଭ୍ କରନ୍ତୁ</button>
+  </div>
+
+  <label>ଭାଷା ବାଛନ୍ତୁ (Language):</label>
+  <select id="language">
+    <option value="Odia">ଓଡ଼ିଆ (Odia)</option>
+    <option value="Hindi">ହିନ୍ଦୀ (Hindi)</option>
+    <option value="English">ଇଂରାଜୀ (English)</option>
+  </select>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('kundali', this)">🔮 କୁଣ୍ଡଳୀ</button>
+    <button class="tab-btn" onclick="switchTab('daily', this)">☀️ ଆଜିର ଦିନ</button>
+    <button class="tab-btn" onclick="switchTab('love', this)">❤️ ଯୋଡ଼ି ମିଳନ</button>
+  </div>
+
+  <div id="kundali" class="tab-content active">
+    <label>ଆପଣଙ୍କ ନାମ:</label>
+    <input type="text" id="kName" placeholder="ଉଦାହରଣ: ସୁମିତ୍ରା ନାୟକ" />
+    <label>ଜନ୍ମ ତାରିଖ:</label>
+    <input type="date" id="kDob" />
+    <button class="main-btn" id="kBtn" onclick="getKundali()">🔮 ସମ୍ପୂର୍ଣ୍ଣ ବିବରଣୀ ଜାଣନ୍ତୁ</button>
+
+    <div id="kResult" class="result-box"></div>
+    <button id="kShare" class="share-btn" onclick="shareWhatsApp('kResult')">📲 WhatsApp ରେ ସେୟାର କରନ୍ତୁ</button>
+
+    <div id="qaSection" class="qa-box">
+      <label>ନିଜ ମନର ପ୍ରଶ୍ନ ପଚାରନ୍ତୁ:</label>
+      <textarea id="userQuestion" rows="2" placeholder="ଯେପରିକି: ମୋର ଆଗାମୀ ୬ ମାସ କେମିତି ରହିବ?"></textarea>
+      <button class="main-btn" style="background: linear-gradient(90deg, #8b5cf6, #6d28d9); color: #fff;" id="askBtn" onclick="askQuestion()">✨ ଉତ୍ତର ଜାଣନ୍ତୁ</button>
+      <div id="qaResult" class="result-box"></div>
+      <button id="qaShare" class="share-btn" onclick="shareWhatsApp('qaResult')">📲 WhatsApp ରେ ସେୟାର କରନ୍ତୁ</button>
+    </div>
+  </div>
+
+  <div id="daily" class="tab-content">
+    <label>ଆପଣଙ୍କ ନାମ:</label>
+    <input type="text" id="dName" placeholder="ଆପଣଙ୍କ ନାମ ଲେଖନ୍ତୁ" />
+    <label>ଜନ୍ମ ତାରିଖ:</label>
+    <input type="date" id="dDob" />
+    <button class="main-btn" id="dBtn" onclick="getDaily()">☀️ ଆଜିର ରାଶିଫଳ ଦେଖନ୍ତୁ</button>
+    <div id="dResult" class="result-box"></div>
+    <button id="dShare" class="share-btn" onclick="shareWhatsApp('dResult')">📲 WhatsApp ରେ ସେୟାର କରନ୍ତୁ</button>
+  </div>
+
+  <div id="love" class="tab-content">
+    <label>ପ୍ରଥମ ବ୍ୟକ୍ତିଙ୍କ ନାମ:</label>
+    <input type="text" id="p1Name" placeholder="ପ୍ରଥମ ନାମ" />
+    <label>ପ୍ରଥମ ବ୍ୟକ୍ତିଙ୍କ ଜନ୍ମ ତାରିଖ:</label>
+    <input type="date" id="p1Dob" />
+    <label>ଦ୍ୱିତୀୟ ବ୍ୟକ୍ତିଙ୍କ ନାମ:</label>
+    <input type="text" id="p2Name" placeholder="ଦ୍ୱିତୀୟ ନାମ" />
+    <label>ଦ୍ୱିତୀୟ ବ୍ୟକ୍ତିଙ୍କ ଜନ୍ମ ତାରିଖ:</label>
+    <input type="date" id="p2Dob" />
+    <button class="main-btn" id="lBtn" onclick="getLoveMatch()">❤️ ଯୋଡ଼ି ମିଳନ ଦେଖନ୍ତୁ</button>
+    <div id="lResult" class="result-box"></div>
+    <button id="lShare" class="share-btn" onclick="shareWhatsApp('lResult')">📲 WhatsApp ରେ ସେୟାର କରନ୍ତୁ</button>
+  </div>
+</div>
+
+<script>
+  window.onload = () => {
+    const savedKey = localStorage.getItem("groq_astro_key");
+    if (savedKey) {
+      document.getElementById("apiKeyInput").value = savedKey;
+    } else {
+      document.getElementById("apiBox").style.display = "block";
+    }
+  };
+
+  function toggleApiBox() {
+    const box = document.getElementById("apiBox");
+    box.style.display = box.style.display === "none" ? "block" : "none";
+  }
+
+  function saveApiKey() {
+    const key = document.getElementById("apiKeyInput").value.trim();
+    if (!key.startsWith("gsk_")) {
+      alert("ଦୟାକରି ସଠିକ୍ Groq API Key (gsk_...) ଦିଅନ୍ତୁ!");
+      return;
+    }
+    localStorage.setItem("groq_astro_key", key);
+    document.getElementById("apiBox").style.display = "none";
+    alert("API Key ସଫଳତାର ସହ ସେଭ୍ ହୋଇଗଲା!");
+  }
+
+  function switchTab(tabId, btnElement) {
+    document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
+    document.getElementById(tabId).classList.add("active");
+    btnElement.classList.add("active");
+  }
+
+  async function callGroq(promptText) {
+    const apiKey = localStorage.getItem("groq_astro_key");
+    if (!apiKey) {
+      document.getElementById("apiBox").style.display = "block";
+      throw new Error("ପ୍ରଥମେ ଉପରେ ଆପଣଙ୍କର Groq API Key ପକାଇ ସେଭ୍ କରନ୍ତୁ!");
+    }
+
+    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: "llama-3.1-8b-instant",
+        messages: [
+          {
+            role: "system",
+            content: "You are an expert Indian Vedic Astrologer and Numerologist. Reply strictly in the requested language with clear headings and bullet points."
+          },
+          { role: "user", content: promptText }
+        ],
+        temperature: 0.7
+      })
+    });
+
+    if (!res.ok) throw new Error("API Key ଭୁଲ୍ ଅଛି କିମ୍ବା ନେଟୱର୍କ ସମସ୍ୟା ଅଛି।");
+    const data = await res.json();
+    return data.choices[0].message.content;
+  }
+
+  async function runTask(btnId, resId, shareId, prompt, loadingText, defaultBtnText, showQa = false) {
+    const btn = document.getElementById(btnId);
+    const resBox = document.getElementById(resId);
+    const shareBtn = document.getElementById(shareId);
+
+    btn.disabled = true;
+    btn.innerText = loadingText;
+    resBox.style.display = "block";
+    shareBtn.style.display = "none";
+    resBox.innerText = "⏳ AI ଗଣନା କରୁଛି, ଟିକେ ଅପେକ୍ଷା କରନ୍ତୁ...";
+
+    try {
+      const reply = await callGroq(prompt);
+      resBox.innerText = reply;
+      shareBtn.style.display = "block";
+      if (showQa) document.getElementById("qaSection").style.display = "block";
+    } catch (err) {
+      resBox.innerText = "❌ " + err.message;
+    } finally {
+      btn.disabled = false;
+      btn.innerText = defaultBtnText;
+    }
+  }
+
+  function getKundali() {
+    const name = document.getElementById("kName").value.trim();
+    const dob = document.getElementById("kDob").value;
+    const lang = document.getElementById("language").value;
+    if (!name || !dob) return alert("ନାମ ଏବଂ ଜନ୍ମ ତାରିଖ ଦିଅନ୍ତୁ!");
+
+    const prompt = `Name: ${name}, DOB: ${dob}. Reply strictly in ${lang}. Give Zodiac sign, Numerology Mulank, Personality traits, Lucky number/color, and Career advice.`;
+    runTask("kBtn", "kResult", "kShare", prompt, "⏳ ଗଣନା ଚାଲିଛି...", "🔮 ସମ୍ପୂର୍ଣ୍ଣ ବିବରଣୀ ଜାଣନ୍ତୁ", true);
+  }
+
+  function askQuestion() {
+    const name = document.getElementById("kName").value.trim();
+    const dob = document.getElementById("kDob").value;
+    const q = document.getElementById("userQuestion").value.trim();
+    const lang = document.getElementById("language").value;
+    if (!q) return alert("ଦୟାକରି ପ୍ରଶ୍ନ ଲେଖନ୍ତୁ!");
+
+    const prompt = `User: ${name} (DOB: ${dob}). Question: "${q}". Reply strictly in ${lang} as a kind astrologer.`;
+    runTask("askBtn", "qaResult", "qaShare", prompt, "⏳ ଉତ୍ତର ଖୋଜାଯାଉଛି...", "✨ ଉତ୍ତର ଜାଣନ୍ତୁ");
+  }
+
+  function getDaily() {
+    const name = document.getElementById("dName").value.trim();
+    const dob = document.getElementById("dDob").value;
+    const lang = document.getElementById("language").value;
+    const today = new Date().toDateString();
+    if (!name || !dob) return alert("ନାମ ଏବଂ ଜନ୍ମ ତାରିଖ ଦିଅନ୍ତୁ!");
+
+    const prompt = `Today's date: ${today}. User: ${name}, DOB: ${dob}. Reply strictly in ${lang}. Give today's horoscope covering Career, Money, Health, and a Lucky Tip for today.`;
+    runTask("dBtn", "dResult", "dShare", prompt, "⏳ ରାଶିଫଳ ଦେଖାଯାଉଛି...", "☀️ ଆଜିର ରାଶିଫଳ ଦେଖନ୍ତୁ");
+  }
+
+  function getLoveMatch() {
+    const p1 = document.getElementById("p1Name").value.trim();
+    const d1 = document.getElementById("p1Dob").value;
+    const p2 = document.getElementById("p2Name").value.trim();
+    const d2 = document.getElementById("p2Dob").value;
+    const lang = document.getElementById("language").value;
+    if (!p1 || !d1 || !p2 || !d2) return alert("ଦୁଇଜଣଙ୍କ ନାମ ଓ ଜନ୍ମ ତାରିଖ ଦିଅନ୍ତୁ!");
+
+    const prompt = `Compatibility check between Person 1: ${p1} (DOB: ${d1}) and Person 2: ${p2} (DOB: ${d2}). Reply strictly in ${lang}. Give a Compatibility Score out of 100%, strengths of their bond, and relationship advice.`;
+    runTask("lBtn", "lResult", "lShare", prompt, "⏳ ମିଳନ ଦେଖାଯାଉଛି...", "❤️ ଯୋଡ଼ି ମିଳନ ଦେଖନ୍ତୁ");
+  }
+
+  function shareWhatsApp(elementId) {
+    const text = document.getElementById(elementId).innerText;
+    const url = `https://api.whatsapp.com/send?text=${encodeURIComponent("✨ AI ଜ୍ୟୋତିଷ ରିପୋର୍ଟ:\n\n" + text)}`;
+    window.open(url, "_blank");
+  }
+</script>
+
+</body>
+</html>
