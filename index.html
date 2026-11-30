@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="or">
 <head>
@@ -195,6 +194,8 @@
 </div>
 
 <script>
+  let detectedModel = "";
+
   window.onload = () => {
     const savedKey = localStorage.getItem("groq_astro_key");
     if (savedKey) {
@@ -213,6 +214,7 @@
     }
     localStorage.setItem("groq_astro_key", key);
     document.getElementById("apiKeyInput").value = key;
+    detectedModel = "";
     document.getElementById("keyStatus").innerText = "✅ API Key saved!";
   }
 
@@ -221,6 +223,29 @@
     document.querySelectorAll(".tab-btn").forEach(el => el.classList.remove("active"));
     document.getElementById(tabId).classList.add("active");
     btnElement.classList.add("active");
+  }
+
+  async function getActiveModel(apiKey) {
+    if (detectedModel) return detectedModel;
+    const res = await fetch("https://api.groq.com/openai/v1/models", {
+      headers: { "Authorization": "Bearer " + apiKey }
+    });
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error?.message || "Invalid API Key");
+    }
+    const data = await res.json();
+    const models = (data.data || [])
+      .map(m => m.id)
+      .filter(id => !id.includes("whisper") && !id.includes("guard") && !id.includes("tts") && !id.includes("safeguard"));
+    
+    if (models.length === 0) throw new Error("No chat models enabled on this Groq API key.");
+    
+    detectedModel = models.find(id => id.includes("llama-3.3-70b")) ||
+                    models.find(id => id.includes("llama")) ||
+                    models.find(id => id.includes("qwen")) ||
+                    models[0];
+    return detectedModel;
   }
 
   async function callGroq(promptText) {
@@ -233,8 +258,10 @@
     }
     if (inputKey) {
       localStorage.setItem("groq_astro_key", inputKey);
-      document.getElementById("keyStatus").innerText = "✅ API Key active.";
     }
+
+    const modelToUse = await getActiveModel(apiKey);
+    document.getElementById("keyStatus").innerText = "✅ Active (" + modelToUse + ")";
 
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
@@ -243,7 +270,7 @@
         "Authorization": "Bearer " + apiKey
       },
       body: JSON.stringify({
-        model: "llama-3.3-70b-versatile
+        model: modelToUse,
         messages: [
           {
             role: "system",
